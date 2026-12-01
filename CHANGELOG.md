@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.7](https://github.com/sentenz/utility-c/compare/1.2.6...1.2.7) (2026-12-01)
+
+### Bug Fixes
+
+* **deps:** update microsoft/vcpkg digest to ba33ef1 ([#92](https://github.com/sentenz/utility-c/issues/92)) ([91fac47](https://github.com/sentenz/utility-c/commit/91fac471789c36dbbab2c5b8f89315670dd686ce))
+
 ## [1.2.6](https://github.com/sentenz/utility-c/compare/1.2.5...1.2.6) (2026-11-08)
 
 ### Bug Fixes
