@@ -8,7 +8,7 @@
     "argon2",
     "pcre"
   ],
-  "builtin-baseline": "ba33ef1a2fb3c6519e819cd767bb8fd1677f1323",
+  "builtin-baseline": "0e54c56a29db185d784a3afeb864b8ca822c1866",
   "overrides": [
     {
       "name": "uriparser",
