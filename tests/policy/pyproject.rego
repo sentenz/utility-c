@@ -19,7 +19,7 @@ deny_poetry_deps contains msg if {
 	some name, version in dependencies
 
 	not is_strict_semver(version)
-	msg := $"Dependency '{name}' uses version range '{version}'. Pin to an exact version like 'v1.2.3'."
+	msg := $"Dependency '${name}': pin version '${version}' to an exact SemVer tag (e.g. v1.2.3)."
 }
 
 # METADATA
@@ -31,14 +31,9 @@ deny_poetry_deps contains msg if {
 deny_poetry_dev_deps contains msg if {
 	is_pyproject
 
-	dependencies := input.poetry.group.dev.dependencies
+	dependencies := input.tool.poetry.group.dev.dependencies
 	some name, version in dependencies
 
 	not is_strict_semver(version)
-	msg := $"Dev dependency '{name}' uses version range '{version}'. Pin to an exact version like 'v1.2.3'."
-}
-
-is_strict_semver(v) if {
-	is_string(v)
-	regex.match(`^v?\d+\.\d+\.\d+$`, v)
+	msg := $"Dev dependency '${name}': pin version '${version}' to an exact SemVer tag (e.g. v1.2.3)."
 }

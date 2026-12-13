@@ -3,7 +3,7 @@ package tests.policy
 import rego.v1
 
 is_conan if {
-	input.requires
+	is_array(input.requires)
 }
 
 # METADATA
@@ -17,13 +17,13 @@ deny_conan contains msg if {
 
 	some requirement in input.requires
 	parts := split(requirement, "/")
-	version := parts[1]
+	version := split(parts[1], "#")[0]
 
-	not is_strict_semver(version)
-	msg := $"Dependency '{requirement}' uses version range '{version}'. Pin to an exact version like 'v1.2.3'."
+	not is_pinned_conan_version(version)
+	msg := $"Dependency '${requirement}': pin to an exact Conan version (e.g. 1.2.3 or 20190702)."
 }
 
-is_strict_semver(v) if {
+is_pinned_conan_version(v) if {
 	is_string(v)
-	regex.match(`^v?\d+\.\d+\.\d+$`, v)
+	regex.match(`^(v?\d+\.\d+\.\d+|\d{8})$`, v)
 }

@@ -1,11 +1,20 @@
+// SPDX-License-Identifier: Apache-2.0
+
 #include <gtest/gtest.h>
 
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "utility-c/utils/network.h"
+
+#ifdef S_POSIX
+#include <arpa/inet.h>
+#include <limits.h>
+#include <unistd.h>
+#endif
 
 #ifdef S_POSIX
 TEST(NetworkTest, SetIpv4Address)
@@ -37,7 +46,7 @@ TEST(NetworkTest, SetIpv4Address)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     auto got = network_setIpv4Address(tc.in.ip, tc.in.interface);
@@ -72,14 +81,20 @@ TEST(NetworkTest, GetIpv4Address)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     char *got = network_getIpv4Address(tc.in.interface);
 
     // Assert
     if (got != nullptr) {
+#ifdef S_POSIX
+      std::string address(got);
+      struct in_addr parsed = {};
+      EXPECT_EQ(inet_pton(AF_INET, address.c_str(), &parsed), 1);
+#else
       EXPECT_NE(std::strlen(got), 0u);
+#endif
       std::free(got);
     }
   }
@@ -109,14 +124,21 @@ TEST(NetworkTest, GetIpv6Address)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     char *got = network_getIpv6Address(tc.in.interface);
 
     // Assert
     if (got != nullptr) {
+#ifdef S_POSIX
+      std::string address(got);
+      address = address.substr(0, address.find('%'));
+      struct in6_addr parsed = {};
+      EXPECT_EQ(inet_pton(AF_INET6, address.c_str(), &parsed), 1);
+#else
       EXPECT_NE(std::strlen(got), 0u);
+#endif
       std::free(got);
     }
   }
@@ -153,7 +175,7 @@ TEST(NetworkTest, SetIpv4Netmask)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     auto got = network_setIpv4Netmask(tc.in.netmask, tc.in.interface);
@@ -188,14 +210,20 @@ TEST(NetworkTest, GetIpv4Netmask)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     char *got = network_getIpv4Netmask(tc.in.interface);
 
     // Assert
     if (got != nullptr) {
+#ifdef S_POSIX
+      std::string address(got);
+      struct in_addr parsed = {};
+      EXPECT_EQ(inet_pton(AF_INET, address.c_str(), &parsed), 1);
+#else
       EXPECT_NE(std::strlen(got), 0u);
+#endif
       std::free(got);
     }
   }
@@ -219,50 +247,48 @@ TEST(NetworkTest, GetIpv4Gateway)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     char *got = network_getIpv4Gateway();
 
     // Assert
+#ifdef S_POSIX
+    // The POSIX backend currently has no gateway implementation.
+    EXPECT_EQ(got, nullptr);
+    std::free(got);
+#else
     if (got != nullptr) {
       EXPECT_NE(std::strlen(got), 0u);
       std::free(got);
     }
+#endif
   }
 }
 
 
 TEST(NetworkTest, GetHostname)
 {
-  // In-Got-Want
-  struct Tests
+  // Arrange
+#ifdef S_POSIX
+  char expected[HOST_NAME_MAX + 1] = {};
+  ASSERT_EQ(gethostname(expected, sizeof(expected)), 0);
+#endif
+
+  // Act
+  std::unique_ptr<char, decltype(&std::free)> got(network_getHostname(), std::free);
+
+  // Assert
+#ifdef S_POSIX
+  EXPECT_STREQ(got.get(), expected);
+#else
+  if (got != nullptr)
   {
-    std::string label;
-  };
-
-  // Table-Driven Testing
-  const std::vector<Tests> tests = {
-    {"default"},
-  };
-
-  for (const auto &tc : tests)
-  {
-    SCOPED_TRACE(tc.label);
-
-    // Arrange
-    // no setup needed
-
-    // Act
-    char *got = network_getHostname();
-
-    // Assert
-    if (got != nullptr) {
-      EXPECT_NE(std::strlen(got), 0u);
-      std::free(got);
-    }
+    EXPECT_NE(std::strlen(got.get()), 0u);
   }
+#endif
 }
+
 
 TEST(NetworkTest, SetUsername)
 {
@@ -298,7 +324,7 @@ TEST(NetworkTest, SetUsername)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     auto got = network_setUsername(tc.in.username);
@@ -326,7 +352,7 @@ TEST(NetworkTest, GetUsername)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     char *got = network_getUsername();

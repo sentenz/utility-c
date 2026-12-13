@@ -21,7 +21,7 @@ deny_gitlab_ci contains msg if {
 	version := parts[count(parts) - 1]
 
 	not is_strict_semver(version)
-	msg := $"Component '{component}' uses label tag '{version}'. Pin to an exact version like 'v1.2.3'."
+	msg := $"Component '${component}': pin version '${version}' to an exact SemVer tag (e.g. v1.2.3)."
 }
 
 is_strict_semver(v) if {

@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 #include <gtest/gtest.h>
 
 #include <string>
@@ -11,10 +13,12 @@ TEST(MutexTest, LockUnlock)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       int iterations;
     } in;
+
     struct Want
     {
       int lock_result;
@@ -26,6 +30,7 @@ TEST(MutexTest, LockUnlock)
   const std::vector<Tests> tests = {
     {"lock-unlock-once", {1}, {0, 0}},
     {"lock-unlock-twice", {2}, {0, 0}},
+    {"lock-unlock-repeated", {10}, {0, 0}},
   };
 
   for (const auto &tc : tests)
@@ -39,11 +44,19 @@ TEST(MutexTest, LockUnlock)
     {
       // Act
       int got_lock = mutex_lock(&mutex);
-      int got_unlock = mutex_unlock(&mutex);
-
-      // Assert
+      // Assert the lock succeeded before attempting to unlock.
       EXPECT_EQ(got_lock, tc.want.lock_result);
+      if (got_lock != 0)
+      {
+        break;
+      }
+
+      int got_unlock = mutex_unlock(&mutex);
       EXPECT_EQ(got_unlock, tc.want.unlock_result);
+      if (got_unlock != 0)
+      {
+        break;
+      }
     }
   }
 }

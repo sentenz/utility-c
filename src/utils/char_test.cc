@@ -1,7 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
+
 #include <gtest/gtest.h>
 
-#include <vector>
+#include <climits>
+#include <memory>
 #include <string>
+#include <vector>
 
 #include "utility-c/utils/char.h"
 
@@ -37,7 +41,7 @@ TEST(CharTest, IsEmpty)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     auto got = char_isEmpty(tc.in.str);
@@ -81,7 +85,7 @@ TEST(CharTest, IsValid)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     auto got = char_isValid(tc.in.str);
@@ -123,7 +127,7 @@ TEST(CharTest, AreEqual)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     auto got = char_areEqual(tc.in.str1, tc.in.str2);
@@ -164,7 +168,7 @@ TEST(CharTest, ToInteger)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     auto got = char_toInteger(tc.in.str);
@@ -188,7 +192,7 @@ TEST(CharTest, FromInteger)
 
     struct Want
     {
-      const char *text;
+      std::string text;
     } want;
   };
 
@@ -197,6 +201,8 @@ TEST(CharTest, FromInteger)
     {"zero", {0}, {"0"}},
     {"negative", {-42}, {"-42"}},
     {"positive", {123}, {"123"}},
+    {"minimum-int", {INT_MIN}, {std::to_string(INT_MIN)}},
+    {"maximum-int", {INT_MAX}, {std::to_string(INT_MAX)}},
   };
 
   for (const auto &tc : tests)
@@ -204,15 +210,13 @@ TEST(CharTest, FromInteger)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
-    auto got = char_fromInteger(tc.in.value);
+    std::unique_ptr<char, decltype(&char_free)> got(char_fromInteger(tc.in.value), char_free);
 
     // Assert
-    ASSERT_NE(got, nullptr);
-    EXPECT_STREQ(got, tc.want.text);
-    char_free(got);
+    EXPECT_STREQ(got.get(), tc.want.text.c_str());
   }
 }
 
@@ -247,7 +251,7 @@ TEST(CharTest, ToFloat)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     auto got = char_toFloat(tc.in.str);
@@ -287,15 +291,13 @@ TEST(CharTest, FromFloat)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
-    auto got = char_fromFloat(tc.in.value);
+    std::unique_ptr<char, decltype(&char_free)> got(char_fromFloat(tc.in.value), char_free);
 
     // Assert
-    ASSERT_NE(got, nullptr);
-    EXPECT_STREQ(got, tc.want.text);
-    char_free(got);
+    EXPECT_STREQ(got.get(), tc.want.text);
   }
 }
 
@@ -330,15 +332,13 @@ TEST(CharTest, FromNumber)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
-    auto got = char_fromNumber(tc.in.value);
+    std::unique_ptr<char, decltype(&char_free)> got(char_fromNumber(tc.in.value), char_free);
 
     // Assert
-    ASSERT_NE(got, nullptr);
-    EXPECT_STREQ(got, tc.want.text);
-    char_free(got);
+    EXPECT_STREQ(got.get(), tc.want.text);
   }
 }
 
@@ -373,15 +373,13 @@ TEST(CharTest, Concats)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
-    auto got = char_concats(tc.in.a, tc.in.b, tc.in.c, nullptr);
+    std::unique_ptr<char, decltype(&char_free)> got(char_concats(tc.in.a, tc.in.b, tc.in.c, nullptr), char_free);
 
     // Assert
-    ASSERT_NE(got, nullptr);
-    EXPECT_STREQ(got, tc.want.text);
-    char_free(got);
+    EXPECT_STREQ(got.get(), tc.want.text);
   }
 }
 
@@ -416,19 +414,13 @@ TEST(CharTest, TrimSpace)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
-    auto got = char_trimSpace(tc.in.str);
+    std::unique_ptr<char, decltype(&char_free)> got(char_trimSpace(tc.in.str), char_free);
 
     // Assert
-    if (tc.want.text == nullptr) {
-      EXPECT_EQ(got, nullptr);
-    } else {
-      ASSERT_NE(got, nullptr);
-      EXPECT_STREQ(got, tc.want.text);
-      char_free(got);
-    }
+    EXPECT_STREQ(got.get(), tc.want.text);
   }
 }
 
@@ -463,19 +455,13 @@ TEST(CharTest, TrimNonAlphanum)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
-    auto got = char_trimNonAlphanum(tc.in.str);
+    std::unique_ptr<char, decltype(&char_free)> got(char_trimNonAlphanum(tc.in.str), char_free);
 
     // Assert
-    if (tc.want.text == nullptr) {
-      EXPECT_EQ(got, nullptr);
-    } else {
-      ASSERT_NE(got, nullptr);
-      EXPECT_STREQ(got, tc.want.text);
-      char_free(got);
-    }
+    EXPECT_STREQ(got.get(), tc.want.text);
   }
 }
 
@@ -509,19 +495,13 @@ TEST(CharTest, ToUppercase)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
-    auto got = char_toUppercase(tc.in.str);
+    std::unique_ptr<char, decltype(&char_free)> got(char_toUppercase(tc.in.str), char_free);
 
     // Assert
-    if (tc.want.text == nullptr) {
-      EXPECT_EQ(got, nullptr);
-    } else {
-      ASSERT_NE(got, nullptr);
-      EXPECT_STREQ(got, tc.want.text);
-      char_free(got);
-    }
+    EXPECT_STREQ(got.get(), tc.want.text);
   }
 }
 
@@ -555,19 +535,13 @@ TEST(CharTest, ToLowercase)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
-    auto got = char_toLowercase(tc.in.str);
+    std::unique_ptr<char, decltype(&char_free)> got(char_toLowercase(tc.in.str), char_free);
 
     // Assert
-    if (tc.want.text == nullptr) {
-      EXPECT_EQ(got, nullptr);
-    } else {
-      ASSERT_NE(got, nullptr);
-      EXPECT_STREQ(got, tc.want.text);
-      char_free(got);
-    }
+    EXPECT_STREQ(got.get(), tc.want.text);
   }
 }
 
@@ -604,7 +578,7 @@ TEST(CharTest, Occurrences)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     auto got = char_occurrences(tc.in.str, tc.in.sub);
@@ -632,16 +606,15 @@ TEST(CharTest, Replace)
     struct Want
     {
       const char *text;
-      bool is_null;
     } want;
   };
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"null-post", {"aa", "a", nullptr, 1}, {nullptr, true}},
-    {"count-zero", {"abc", "a", "z", 0}, {"abc", false}},
-    {"no-occurrence", {"abc", "z", "x", 3}, {"abc", false}},
-    {"replace-all", {"aa", "a", "b", 2}, {"bb", false}},
+    {"null-post", {"aa", "a", nullptr, 1}, {nullptr}},
+    {"count-zero", {"abc", "a", "z", 0}, {"abc"}},
+    {"no-occurrence", {"abc", "z", "x", 3}, {"abc"}},
+    {"replace-all", {"aa", "a", "b", 2}, {"bb"}},
   };
 
   for (const auto &tc : tests)
@@ -649,19 +622,13 @@ TEST(CharTest, Replace)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
-    auto got = char_replace(tc.in.str, tc.in.pre, tc.in.post, tc.in.count);
+    std::unique_ptr<char, decltype(&char_free)> got(char_replace(tc.in.str, tc.in.pre, tc.in.post, tc.in.count), char_free);
 
     // Assert
-    if (tc.want.is_null) {
-      EXPECT_EQ(got, nullptr);
-    } else {
-      ASSERT_NE(got, nullptr);
-      EXPECT_STREQ(got, tc.want.text);
-      char_free(got);
-    }
+    EXPECT_STREQ(got.get(), tc.want.text);
   }
 }
 
@@ -697,7 +664,7 @@ TEST(CharTest, Contains)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    // No setup needed
 
     // Act
     auto got = char_contains(tc.in.str, tc.in.sub);
@@ -716,26 +683,31 @@ TEST(CharTest, Free)
 
     struct In
     {
-      char *str;
+      bool allocate;
     } in;
+
+    struct Want
+    {
+      bool allocated;
+    } want;
   };
 
   // Table-Driven Testing
-  Tests freeAllocated{"allocated", {char_fromInteger(123)}};
-  Tests freeNull{"null", {nullptr}};
-  const std::vector<Tests> tests = {freeAllocated, freeNull};
+  const std::vector<Tests> tests = {
+    {"allocated", {true}, {true}},
+    {"null", {false}, {false}},
+  };
 
   for (const auto &tc : tests)
   {
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // no setup needed
+    char *input = tc.in.allocate ? char_fromInteger(123) : nullptr;
+    EXPECT_EQ(input != nullptr, tc.want.allocated);
 
-    // Act
-    char_free(tc.in.str);
-
-    // Assert
-    // No assertion needed, just ensure no crash
+    // Act & Assert
+    // ASan/LSan independently check invalid frees and leaked allocations.
+    EXPECT_NO_FATAL_FAILURE(char_free(input));
   }
 }

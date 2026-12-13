@@ -1,5 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
+
 #include <gtest/gtest.h>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 #include <vector>
@@ -27,6 +30,7 @@ const char kXmlSample[] =
     "  <UAVariable NodeId=\"ns=2;i=5678\">\n"
     "    <Value>other</Value>\n"
     "  </UAVariable>\n"
+    "  <UAVariable NodeId=\"ns=3;i=3\"><Value>other namespace</Value></UAVariable>\n"
     "</UANodeSet>\n";
 
 std::unique_ptr<mxml_node_t, XmlTreeDeleter> make_tree()
@@ -42,10 +46,12 @@ TEST(XmlTest, FromString)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *xml;
     } in;
+
     struct Want
     {
       bool should_parse;
@@ -85,10 +91,12 @@ TEST(XmlTest, ParseAttribute)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *attribute;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -98,14 +106,14 @@ TEST(XmlTest, ParseAttribute)
   auto tree = make_tree();
   ASSERT_NE(tree.get(), nullptr);
 
-  mxml_node_t *node = mxmlFindElement(tree.get(), tree.get(), "UAVariable", NULL, NULL, MXML_DESCEND);
+  mxml_node_t *node = mxmlFindElement(tree.get(), tree.get(), "UAVariable", nullptr, nullptr, MXML_DESCEND);
   ASSERT_NE(node, nullptr);
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
     {"nodeid", {"NodeId"}, {"ns=2;i=1234"}},
-    {"missing", {"Missing"}, {NULL}},
-    {"null-attribute", {NULL}, {NULL}},
+    {"missing", {"Missing"}, {nullptr}},
+    {"null-attribute", {nullptr}, {nullptr}},
   };
 
   for (const auto &tc : tests)
@@ -119,15 +127,7 @@ TEST(XmlTest, ParseAttribute)
     char *got = xml_parseAttribute(node, tc.in.attribute);
 
     // Assert
-    if (tc.want.expected == NULL)
-    {
-      EXPECT_EQ(got, nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got, nullptr);
-      EXPECT_STREQ(got, tc.want.expected);
-    }
+    EXPECT_STREQ(got, tc.want.expected);
   }
 }
 
@@ -137,27 +137,34 @@ TEST(XmlTest, FindIdentifier)
   struct Tests
   {
     std::string label;
+
     struct In
     {
+      const char *node_id;
       const char *sequence;
     } in;
+
     struct Want
     {
-      uint32_t expected;
+      uint32_t identifier;
     } want;
   };
 
-  auto tree = make_tree();
-  ASSERT_NE(tree.get(), nullptr);
-
-  mxml_node_t *node = mxmlFindElement(tree.get(), tree.get(), "UAVariable", NULL, NULL, MXML_DESCEND);
-  ASSERT_NE(node, nullptr);
-
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"nodeid", {"NodeId"}, {1234}},
-    {"missing", {"Missing"}, {0}},
-    {"null-sequence", {NULL}, {0}},
+    {"nodeid", {"ns=2;i=1234", "NodeId"}, {1234}},
+    {"missing", {"ns=2;i=1234", "Missing"}, {0}},
+    {"null-sequence", {"ns=2;i=1234", nullptr}, {0}},
+    {"minimum-positive", {"ns=2;i=1", "NodeId"}, {1}},
+    {"maximum-uint32", {"ns=2;i=4294967295", "NodeId"}, {UINT32_MAX}},
+    {"overflow", {"ns=2;i=4294967296", "NodeId"}, {0}},
+    {"trailing-text", {"ns=2;i=1234extra", "NodeId"}, {0}},
+    {"negative", {"ns=2;i=-1", "NodeId"}, {0}},
+    {"empty-identifier", {"ns=2;i=", "NodeId"}, {0}},
+    {"string-identifier", {"ns=2;s=1234", "NodeId"}, {0}},
+    {"default-namespace", {"i=42", "NodeId"}, {42}},
+    {"zero", {"ns=2;i=0", "NodeId"}, {0}},
+    {"null-node", {nullptr, "NodeId"}, {0}},
   };
 
   for (const auto &tc : tests)
@@ -165,15 +172,26 @@ TEST(XmlTest, FindIdentifier)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    // No setup needed
+    std::unique_ptr<mxml_node_t, XmlTreeDeleter> node;
+    if (tc.in.node_id != nullptr)
+    {
+      const std::string source = std::string("<UAVariable NodeId=\"") + tc.in.node_id + "\"/>";
+      node.reset(xml_fromString(source.c_str()));
+      EXPECT_NE(node.get(), nullptr);
+      if (node == nullptr)
+      {
+        continue;
+      }
+    }
 
     // Act
-    uint32_t got = xml_findIdentifier(node, tc.in.sequence);
+    const auto got = xml_findIdentifier(node.get(), tc.in.sequence);
 
     // Assert
-    EXPECT_EQ(got, tc.want.expected);
+    EXPECT_EQ(got, tc.want.identifier);
   }
 }
+
 
 TEST(XmlTest, ExistIdentifier)
 {
@@ -181,11 +199,13 @@ TEST(XmlTest, ExistIdentifier)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       mxml_node_t *tree;
       uint32_t identifier;
     } in;
+
     struct Want
     {
       bool expected;
@@ -199,7 +219,9 @@ TEST(XmlTest, ExistIdentifier)
   const std::vector<Tests> tests = {
     {"exists", {tree.get(), 1234}, {true}},
     {"missing", {tree.get(), 9999}, {false}},
-    {"null-tree", {NULL, 1234}, {false}},
+    {"null-tree", {nullptr, 1234}, {false}},
+    {"zero-identifier", {tree.get(), 0}, {false}},
+    {"other-namespace", {tree.get(), 3}, {false}},
   };
 
   for (const auto &tc : tests)
@@ -223,10 +245,12 @@ TEST(XmlTest, GetIdentifier)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       uint32_t identifier;
     } in;
+
     struct Want
     {
       bool should_exist;
@@ -264,26 +288,57 @@ TEST(XmlTest, GetIdentifier)
   }
 }
 
+TEST(XmlTest, LookupAfterStringIdentifier)
+{
+  const char source[] =
+      "<UANodeSet>"
+      "<UAVariable NodeId=\"ns=2;s=label\"/>"
+      "<UAVariable NodeId=\"ns=3;i=42\"><Value>other</Value></UAVariable>"
+      "<UAVariable NodeId=\"ns=2;i=42\"><Value>expected</Value></UAVariable>"
+      "</UANodeSet>";
+  std::unique_ptr<mxml_node_t, XmlTreeDeleter> tree(xml_fromString(source));
+  ASSERT_NE(tree.get(), nullptr);
+
+  EXPECT_STREQ(xml_getAttribute(tree.get(), "UAVariable", "NodeId", "Value", 42), "expected");
+}
+
 TEST(XmlTest, GetSetAttribute)
 {
   // In-Got-Want
   struct Tests
   {
     std::string label;
+
     struct In
     {
       uint32_t identifier;
       const char *value;
     } in;
+
     struct Want
     {
-      const char *expected;
+      bool updated;
+      const char *before;
+      const char *value;
     } want;
   };
 
+  const char source[] =
+      "<UANodeSet>"
+      "<UAVariable NodeId=\"ns=2;i=1234\"><Value>old</Value></UAVariable>"
+      "<UAVariable NodeId=\"ns=2;i=1\"/>"
+      "<UAVariable NodeId=\"ns=2;i=2\"><Value><Int32>42</Int32></Value></UAVariable>"
+      "<UAVariable NodeId=\"ns=3;i=3\"><Value>other namespace</Value></UAVariable>"
+      "</UANodeSet>";
+
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"set-existing", {1234, "new"}, {"new"}},
+    {"set-existing", {1234, "new"}, {true, "old", "new"}},
+    {"missing-value", {1, "wrong"}, {false, nullptr, nullptr}},
+    {"nested-value", {2, "43"}, {true, "42", "43"}},
+    {"other-namespace", {3, "wrong"}, {false, nullptr, nullptr}},
+    {"missing-identifier", {9999, "wrong"}, {false, nullptr, nullptr}},
+    {"null-value", {1234, nullptr}, {false, "old", "old"}},
   };
 
   for (const auto &tc : tests)
@@ -291,17 +346,27 @@ TEST(XmlTest, GetSetAttribute)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    auto tree = make_tree();
-    ASSERT_NE(tree.get(), nullptr);
+    std::unique_ptr<mxml_node_t, XmlTreeDeleter> tree(xml_fromString(source));
+    EXPECT_NE(tree.get(), nullptr);
+    if (tree == nullptr)
+    {
+      continue;
+    }
+
+    EXPECT_STREQ(xml_getAttribute(tree.get(), "UAVariable", "NodeId", "Value", tc.in.identifier),
+                 tc.want.before);
 
     // Act
-    bool set_ok = xml_setAttribute(tree.get(), "UAVariable", "NodeId", "Value", tc.in.identifier,
-                                   tc.in.value);
-    char *got = xml_getAttribute(tree.get(), "UAVariable", "NodeId", "Value", tc.in.identifier);
+    const bool got_updated = xml_setAttribute(tree.get(), "UAVariable", "NodeId", "Value",
+                                             tc.in.identifier, tc.in.value);
+    const char *got = xml_getAttribute(tree.get(), "UAVariable", "NodeId", "Value", tc.in.identifier);
 
     // Assert
-    EXPECT_TRUE(set_ok);
-    ASSERT_NE(got, nullptr);
-    EXPECT_STREQ(got, tc.want.expected);
+    EXPECT_EQ(got_updated, tc.want.updated);
+    EXPECT_STREQ(got, tc.want.value);
+    if (!tc.want.updated)
+    {
+      EXPECT_STREQ(xml_getAttribute(tree.get(), "UAVariable", "NodeId", "Value", 2), "42");
+    }
   }
 }
