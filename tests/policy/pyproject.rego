@@ -37,4 +37,3 @@ deny_poetry_dev_deps contains msg if {
 	not is_strict_semver(version)
 	msg := $"Dev dependency '${name}': pin version '${version}' to an exact SemVer tag (e.g. v1.2.3)."
 }
-

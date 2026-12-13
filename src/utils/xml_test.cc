@@ -305,3 +305,50 @@ TEST(XmlTest, GetSetAttribute)
     EXPECT_STREQ(got, tc.want.expected);
   }
 }
+
+TEST(XmlTest, NumericIdentifierBounds)
+{
+  const struct {
+    const char *node_id;
+    uint32_t expected;
+  } cases[] = {
+    {"ns=2;i=1", 1},
+    {"ns=2;i=4294967295", UINT32_MAX},
+    {"ns=2;i=4294967296", 0},
+    {"ns=2;i=1234extra", 0},
+    {"ns=2;i=-1", 0},
+    {"ns=2;i=", 0},
+    {"ns=2;s=1234", 0},
+    {"i=42", 42},
+  };
+
+  for (const auto &tc : cases)
+  {
+    SCOPED_TRACE(tc.node_id);
+    std::string source = std::string("<UAVariable NodeId=\"") + tc.node_id + "\"/>";
+    std::unique_ptr<mxml_node_t, XmlTreeDeleter> node(xml_fromString(source.c_str()));
+    ASSERT_NE(node.get(), nullptr);
+    EXPECT_EQ(xml_findIdentifier(node.get(), "NodeId"), tc.expected);
+  }
+}
+
+TEST(XmlTest, ScopedAttributeLookup)
+{
+  const char source[] =
+      "<UANodeSet>"
+      "<UAVariable NodeId=\"ns=2;i=1\"/>"
+      "<UAVariable NodeId=\"ns=2;i=2\"><Value><Int32>42</Int32></Value></UAVariable>"
+      "<UAVariable NodeId=\"ns=3;i=3\"><Value>other namespace</Value></UAVariable>"
+      "</UANodeSet>";
+  std::unique_ptr<mxml_node_t, XmlTreeDeleter> tree(xml_fromString(source));
+  ASSERT_NE(tree.get(), nullptr);
+
+  EXPECT_EQ(xml_getAttribute(tree.get(), "UAVariable", "NodeId", "Value", 1), nullptr);
+  EXPECT_FALSE(xml_setAttribute(tree.get(), "UAVariable", "NodeId", "Value", 1, "wrong"));
+  const char *value = xml_getAttribute(tree.get(), "UAVariable", "NodeId", "Value", 2);
+  ASSERT_NE(value, nullptr);
+  EXPECT_STREQ(value, "42");
+  EXPECT_TRUE(xml_setAttribute(tree.get(), "UAVariable", "NodeId", "Value", 2, "43"));
+  EXPECT_STREQ(xml_getAttribute(tree.get(), "UAVariable", "NodeId", "Value", 2), "43");
+  EXPECT_FALSE(xml_existIdentifier(tree.get(), "UAVariable", "NodeId", 3));
+}

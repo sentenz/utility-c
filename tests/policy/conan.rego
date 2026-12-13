@@ -17,7 +17,6 @@ deny_conan contains msg if {
 
 	some requirement in input.requires
 	parts := split(requirement, "/")
-	# Conan lockfiles append a recipe revision and timestamp to the version.
 	version := split(parts[1], "#")[0]
 
 	not is_pinned_conan_version(version)
