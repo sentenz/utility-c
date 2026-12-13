@@ -326,6 +326,9 @@ AI Agents are automated tools that assist in various development tasks such as c
     - [.releaserc.json](.releaserc.json)
       > Configuration file for Semantic-Release specifying release rules and plugins.
 
+    - [CI/CD workflows](.github/CI-CD.md)
+      > Required release credentials, native tag triggering, signed SBOMs, C library checks and Pages deployment.
+
 2. Usage and Instructions
 
     - CI/CD

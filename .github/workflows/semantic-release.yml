@@ -6,58 +6,38 @@ on:
   push:
     branches:
       - main
-      - next
-      - beta
-      - alpha
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   semantic-release:
     name: Semantic-Release Action
+    # Release commits must not contain [skip ci]: it can suppress tag workflows.
+    if: >-
+      github.event.deleted != true &&
+      !startsWith(github.event.head_commit.message, 'chore(release): version ')
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
-      id-token: write
+      contents: read
     steps:
       - name: Checkout (full history)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Run Semantic Release
-        id: release
-        uses: sentenz/actions/semantic-release@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/semantic-release@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          semantic-version: "latest"
-
-      - name: Run SBOM Generation (CycloneDX)
-        if: steps.release.outputs.new-release-published == 'true'
-        uses: sentenz/actions/trivy@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
-        with:
-          scan-type: sbom-generate
-          scan-target: "."
-          format: cyclonedx
-          output: sbom.cdx.json
-
-      - name: Run SBOM Generation (SPDX)
-        if: steps.release.outputs.new-release-published == 'true'
-        uses: sentenz/actions/trivy@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
-        with:
-          scan-type: sbom-generate
-          scan-target: "."
-          format: spdx-json
-          output: sbom.spdx.json
-
-      - name: Publish SBOM artifacts
-        if: steps.release.outputs.new-release-published == 'true'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
-        with:
-          tag_name: ${{ steps.release.outputs.new-release-version }}
-          files: |
-            sbom.cdx.json
-            sbom.spdx.json
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # PAT-authored tags trigger downstream push.tags workflows.
+          github-token: ${{ secrets.RELEASE_TOKEN }}
+          semantic-version: "25.0.3"
+          extra-plugins: |
+            @semantic-release/changelog@^6
+            @semantic-release/git@^10
+            conventional-changelog-conventionalcommits@9.3.1

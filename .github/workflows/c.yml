@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: C
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "include/**"
+      - "external/**"
+      - "tests/**"
+      - "tools/cmake/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "conanfile.txt"
+      - "conan.lock"
+      - ".github/workflows/c.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "include/**"
+      - "external/**"
+      - "tests/**"
+      - "tools/cmake/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "conanfile.txt"
+      - "conan.lock"
+      - ".github/workflows/c.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: CMake - ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release, test]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        run: |
+          # Only Ubuntu packages are needed; avoid unrelated third-party APT feeds.
+          apt_options=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_options[@]}" update
+          sudo apt-get "${apt_options[@]}" install -y --no-install-recommends build-essential cmake ninja-build ccache python3-venv
+
+      - name: Install Conan and coverage tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/c-venv"
+          "$RUNNER_TEMP/c-venv/bin/python" -m pip install conan==2.21.0 gcovr==8.4
+          echo "$RUNNER_TEMP/c-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Install locked Conan dependencies
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: |
+          conan profile detect --force
+          build_type=Debug
+          if [[ "$PRESET" == release ]]; then
+            build_type=Release
+          fi
+          conan install . --lockfile=conan.lock --output-folder="$RUNNER_TEMP/conan" \
+            --build=missing -s "build_type=$build_type"
+          toolchain=$(find "$RUNNER_TEMP/conan" -type f -name conan_toolchain.cmake -print -quit)
+          test -n "$toolchain"
+          printf 'CONAN_TOOLCHAIN=%s\n' "$toolchain" >> "$GITHUB_ENV"
+
+      - name: Configure CMake
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: cmake --preset "$PRESET" -DCMAKE_TOOLCHAIN_FILE="$CONAN_TOOLCHAIN"
+
+      - name: Build
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: cmake --build --preset "$PRESET" --parallel 2
+
+      - name: Run unit tests
+        if: matrix.preset == 'test'
+        env:
+          UBSAN_OPTIONS: halt_on_error=1
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+        run: |
+          mkdir -p logs/test
+          ctest --preset test --output-on-failure --no-tests=error --output-junit "$PWD/logs/test/junit.xml"
+
+      - name: Generate coverage report
+        if: matrix.preset == 'test' && success()
+        run: gcovr --root . --filter src/ --exclude '.*_test\.(cc|cpp|cxx|c)$' --xml-pretty --output logs/test/coverage.xml build/test
+
+      - name: Retain test reports
+        if: always() && matrix.preset == 'test' && hashFiles('logs/test/*.xml') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: c-test-reports
+          path: logs/test/*.xml
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: error

@@ -12,7 +12,7 @@
   ],
   "features": {
     "ghcr.io/devcontainers/features/git:": {
-      "version": "latest",
+      "version": "os-provided",
       "ppa": "false"
     }
   },

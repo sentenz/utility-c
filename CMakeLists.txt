@@ -20,8 +20,11 @@ if(META_BUILD_TESTING)
         enable_testing()
     endif()
 
-    include(meta_conan)
-    meta_conan()
+    # CI and other external builds can provide an already-generated toolchain.
+    if(NOT CMAKE_TOOLCHAIN_FILE)
+        include(meta_conan)
+        meta_conan()
+    endif()
 
     include(meta_sanitizers)
     meta_sanitizers(ENABLE ${META_BUILD_TESTING})

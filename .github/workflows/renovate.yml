@@ -11,12 +11,15 @@ concurrency:
   group: renovate
   cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   renovate:
     name: Renovate Action
+    permissions:
+      contents: read
+    # Never expose the maintenance token to a manually selected feature branch.
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -26,10 +29,10 @@ jobs:
           persist-credentials: false
 
       - name: Run Renovate
-        uses: sentenz/actions/renovate@5635c2cfa0b3fc472fea74ad835ed99cba180872 # 1.8.4
+        uses: sentenz/actions/renovate@87479ffb807f6a8e6b81ef86142883401cacaed2 # 1.8.6
         with:
           token: ${{ secrets.RENOVATE_TOKEN }}
           autodiscover: "false"
-          log-level: "info"
+          log-level: info
         env:
           RENOVATE_CONFIG_VALIDATION_ERROR: "true"
