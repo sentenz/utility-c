@@ -288,6 +288,20 @@ TEST(XmlTest, GetIdentifier)
   }
 }
 
+TEST(XmlTest, LookupAfterStringIdentifier)
+{
+  const char source[] =
+      "<UANodeSet>"
+      "<UAVariable NodeId=\"ns=2;s=label\"/>"
+      "<UAVariable NodeId=\"ns=3;i=42\"><Value>other</Value></UAVariable>"
+      "<UAVariable NodeId=\"ns=2;i=42\"><Value>expected</Value></UAVariable>"
+      "</UANodeSet>";
+  std::unique_ptr<mxml_node_t, XmlTreeDeleter> tree(xml_fromString(source));
+  ASSERT_NE(tree.get(), nullptr);
+
+  EXPECT_STREQ(xml_getAttribute(tree.get(), "UAVariable", "NodeId", "Value", 42), "expected");
+}
+
 TEST(XmlTest, GetSetAttribute)
 {
   // In-Got-Want

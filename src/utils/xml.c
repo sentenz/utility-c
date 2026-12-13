@@ -12,13 +12,10 @@ static void internal_print(mxml_node_t* tree) {
   free(content);
 }
 
-/* Parse numeric NodeIds without depending on a particular regex backend.
- * The namespace prefix is optional; when present it must contain digits.
- * Zero remains the public API's invalid/not-found sentinel.
- */
-static uint32_t internal_parseIdentifier(const char* attribute, size_t* prefix_length) {
+/* Namespace selection is independent of the first NodeId's identifier type. */
+static const char* internal_skipNamespace(const char* attribute) {
   if (attribute == NULL) {
-    return 0;
+    return NULL;
   }
 
   const char* cursor = attribute;
@@ -29,18 +26,19 @@ static uint32_t internal_parseIdentifier(const char* attribute, size_t* prefix_l
       ++cursor;
     }
     if (cursor == namespace_start || *cursor != ';') {
-      return 0;
+      return NULL;
     }
     ++cursor;
   }
+  return cursor;
+}
 
-  if (strncmp(cursor, "i=", 2) != 0) {
+/* Zero remains the public API's invalid/not-found sentinel. */
+static uint32_t internal_parseIdentifier(const char* cursor) {
+  if (cursor == NULL || strncmp(cursor, "i=", 2) != 0) {
     return 0;
   }
   cursor += 2;
-  if (prefix_length != NULL) {
-    *prefix_length = (size_t)(cursor - attribute);
-  }
 
   uint32_t value = 0;
   if (*cursor == '\0') {
@@ -78,18 +76,17 @@ static mxml_node_t* internal_getItem(mxml_node_t* tree,
    * namespace, since the public lookup API has no namespace parameter.
    */
   const char* first = mxmlElementGetAttr(node, sequence);
-  size_t prefix_length = 0;
-  if (internal_parseIdentifier(first, &prefix_length) == 0) {
+  const char* suffix = internal_skipNamespace(first);
+  if (suffix == NULL) {
     return NULL;
   }
+  const size_t prefix_length = (size_t)(suffix - first);
 
   for (; node != NULL;
        node = mxmlFindElement(node, tree, element, sequence, NULL, MXML_DESCEND)) {
     const char* attribute = mxmlElementGetAttr(node, sequence);
-    size_t candidate_prefix = 0;
-    uint32_t value = internal_parseIdentifier(attribute, &candidate_prefix);
-    if (value == identifier && candidate_prefix == prefix_length &&
-        strncmp(attribute, first, prefix_length) == 0) {
+    if (strncmp(attribute, first, prefix_length) == 0 &&
+        internal_parseIdentifier(attribute + prefix_length) == identifier) {
       return node;
     }
   }
@@ -232,7 +229,7 @@ bool xml_existIdentifier(mxml_node_t* tree,
 }
 
 uint32_t xml_findIdentifier(mxml_node_t* node, const char* sequence) {
-  return internal_parseIdentifier(xml_parseAttribute(node, sequence), NULL);
+  return internal_parseIdentifier(internal_skipNamespace(xml_parseAttribute(node, sequence)));
 }
 
 mxml_node_t* xml_getIdentifier(mxml_node_t* tree,
