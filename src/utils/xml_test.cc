@@ -30,6 +30,7 @@ const char kXmlSample[] =
     "  <UAVariable NodeId=\"ns=2;i=5678\">\n"
     "    <Value>other</Value>\n"
     "  </UAVariable>\n"
+    "  <UAVariable NodeId=\"ns=3;i=3\"><Value>other namespace</Value></UAVariable>\n"
     "</UANodeSet>\n";
 
 std::unique_ptr<mxml_node_t, XmlTreeDeleter> make_tree()
@@ -220,6 +221,7 @@ TEST(XmlTest, ExistIdentifier)
     {"missing", {tree.get(), 9999}, {false}},
     {"null-tree", {nullptr, 1234}, {false}},
     {"zero-identifier", {tree.get(), 0}, {false}},
+    {"other-namespace", {tree.get(), 3}, {false}},
   };
 
   for (const auto &tc : tests)
@@ -302,6 +304,7 @@ TEST(XmlTest, GetSetAttribute)
     struct Want
     {
       bool updated;
+      const char *before;
       const char *value;
     } want;
   };
@@ -316,12 +319,12 @@ TEST(XmlTest, GetSetAttribute)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"set-existing", {1234, "new"}, {true, "new"}},
-    {"missing-value", {1, "wrong"}, {false, nullptr}},
-    {"nested-value", {2, "43"}, {true, "43"}},
-    {"other-namespace", {3, "wrong"}, {false, nullptr}},
-    {"missing-identifier", {9999, "wrong"}, {false, nullptr}},
-    {"null-value", {1234, nullptr}, {false, "old"}},
+    {"set-existing", {1234, "new"}, {true, "old", "new"}},
+    {"missing-value", {1, "wrong"}, {false, nullptr, nullptr}},
+    {"nested-value", {2, "43"}, {true, "42", "43"}},
+    {"other-namespace", {3, "wrong"}, {false, nullptr, nullptr}},
+    {"missing-identifier", {9999, "wrong"}, {false, nullptr, nullptr}},
+    {"null-value", {1234, nullptr}, {false, "old", "old"}},
   };
 
   for (const auto &tc : tests)
@@ -335,6 +338,9 @@ TEST(XmlTest, GetSetAttribute)
     {
       continue;
     }
+
+    EXPECT_STREQ(xml_getAttribute(tree.get(), "UAVariable", "NodeId", "Value", tc.in.identifier),
+                 tc.want.before);
 
     // Act
     const bool got_updated = xml_setAttribute(tree.get(), "UAVariable", "NodeId", "Value",

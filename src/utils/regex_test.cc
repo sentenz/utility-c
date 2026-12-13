@@ -30,11 +30,11 @@ TEST(RegexTest, Match)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"simple-match", {"abc", "abc"}, true},
-    {"simple-no-match", {"abc", "ab"}, false},
-    {"digits-match", {"[0-9]+", "12345"}, true},
-    {"digits-no-match", {"[0-9]+", "abc"}, false},
-    {"word-boundary", {"foo", "bar foo baz"}, true},
+    {"simple-match", {"abc", "abc"}, {true}},
+    {"simple-no-match", {"abc", "ab"}, {false}},
+    {"digits-match", {"[0-9]+", "12345"}, {true}},
+    {"digits-no-match", {"[0-9]+", "abc"}, {false}},
+    {"substring-match", {"foo", "bar foo baz"}, {true}},
     {"empty-pattern", {"", ""}, {true}},
     {"invalid-pattern", {"[", "abc"}, {false}},
   };

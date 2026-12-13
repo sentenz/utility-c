@@ -29,14 +29,14 @@ TEST(UtilTest, IsFloat)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"integer-zero", {0.0}, false},
-    {"integer-positive", {5.0}, false},
-    {"integer-negative", {-3.0}, false},
-    {"float-positive", {3.14}, true},
-    {"float-negative", {-2.5}, true},
-    {"float-small", {0.001}, true},
-    {"large-integer", {1000000.0}, false},
-    {"large-float", {1000000.123}, true},
+    {"integer-zero", {0.0}, {false}},
+    {"integer-positive", {5.0}, {false}},
+    {"integer-negative", {-3.0}, {false}},
+    {"float-positive", {3.14}, {true}},
+    {"float-negative", {-2.5}, {true}},
+    {"float-small", {0.001}, {true}},
+    {"large-integer", {1000000.0}, {false}},
+    {"large-float", {1000000.123}, {true}},
   };
 
   for (const auto &tc : tests)
@@ -74,12 +74,12 @@ TEST(UtilTest, CountDigits)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"zero", {0}, 1},
-    {"single-digit", {5}, 1},
-    {"two-digits", {42}, 2},
-    {"three-digits", {123}, 3},
-    {"negative-two-digits", {-56}, 2},
-    {"large-number", {123456789}, 9},
+    {"zero", {0}, {1}},
+    {"single-digit", {5}, {1}},
+    {"two-digits", {42}, {2}},
+    {"three-digits", {123}, {3}},
+    {"negative-two-digits", {-56}, {2}},
+    {"large-number", {123456789}, {9}},
     {"max-int", {INT_MAX}, {static_cast<int>(std::to_string(INT_MAX).size())}},
   };
 
@@ -118,14 +118,14 @@ TEST(UtilTest, CountFloat)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"one-decimal", {3.1}, 2},
-    {"two-decimals", {3.14}, 3},
-    {"three-decimals", {3.141}, 4},
-    {"negative-float", {-2.5}, 2},
-    {"small-float", {0.001}, 4},
-    {"trailing-zero", {1.100}, 2},
-    {"many-decimals", {3.14159265}, 9},
-    {"integer-input", {5.0}, 0},
+    {"one-decimal", {3.1}, {2}},
+    {"two-decimals", {3.14}, {3}},
+    {"three-decimals", {3.141}, {4}},
+    {"negative-float", {-2.5}, {2}},
+    {"small-float", {0.001}, {4}},
+    {"trailing-zero", {1.100}, {2}},
+    {"many-decimals", {3.14159265}, {9}},
+    {"integer-input", {5.0}, {0}},
   };
 
   for (const auto &tc : tests)
@@ -163,14 +163,14 @@ TEST(UtilTest, CountNumber)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"integer-zero", {0.0}, 1},
-    {"integer-positive", {5.0}, 1},
-    {"float-one-decimal", {3.1}, 2},
-    {"float-two-decimals", {3.14}, 3},
-    {"negative-integer", {-56.0}, 2},
-    {"negative-float", {-2.5}, 2},
-    {"large-integer", {12345.0}, 5},
-    {"large-float", {123.123}, 4},
+    {"integer-zero", {0.0}, {1}},
+    {"integer-positive", {5.0}, {1}},
+    {"float-one-decimal", {3.1}, {2}},
+    {"float-two-decimals", {3.14}, {3}},
+    {"negative-integer", {-56.0}, {2}},
+    {"negative-float", {-2.5}, {2}},
+    {"large-integer", {12345.0}, {5}},
+    {"large-float", {123.123}, {4}},
   };
 
   for (const auto &tc : tests)
@@ -210,12 +210,12 @@ TEST(UtilTest, ApproximatelyEqual)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"equal", {1.0f, 1.0f, 0.01f}, true},
-    {"close", {1.0f, 1.001f, 0.01f}, true},
-    {"not-close", {1.0f, 1.1f, 0.01f}, false},
-    {"negative-equal", {-1.0f, -1.0f, 0.01f}, true},
-    {"negative-close", {-1.0f, -1.001f, 0.01f}, true},
-    {"zero-epsilon", {1.0f, 1.0001f, 0.0f}, false},
+    {"equal", {1.0f, 1.0f, 0.01f}, {true}},
+    {"close", {1.0f, 1.001f, 0.01f}, {true}},
+    {"not-close", {1.0f, 1.1f, 0.01f}, {false}},
+    {"negative-equal", {-1.0f, -1.0f, 0.01f}, {true}},
+    {"negative-close", {-1.0f, -1.001f, 0.01f}, {true}},
+    {"zero-epsilon", {1.0f, 1.0001f, 0.0f}, {false}},
   };
 
   for (const auto &tc : tests)
@@ -255,11 +255,11 @@ TEST(UtilTest, EssentiallyEqual)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"equal", {1.0f, 1.0f, 0.01f}, true},
-    {"close", {1.0f, 1.001f, 0.01f}, true},
-    {"not-close", {1.0f, 1.1f, 0.01f}, false},
-    {"negative-equal", {-1.0f, -1.0f, 0.01f}, true},
-    {"large-numbers", {1000.0f, 1000.1f, 0.001f}, true},
+    {"equal", {1.0f, 1.0f, 0.01f}, {true}},
+    {"close", {1.0f, 1.001f, 0.01f}, {true}},
+    {"not-close", {1.0f, 1.1f, 0.01f}, {false}},
+    {"negative-equal", {-1.0f, -1.0f, 0.01f}, {true}},
+    {"large-numbers", {1000.0f, 1000.1f, 0.001f}, {true}},
   };
 
   for (const auto &tc : tests)
@@ -299,10 +299,10 @@ TEST(UtilTest, DefinitelyGreaterThan)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"clearly-greater", {1.1f, 1.0f, 0.01f}, true},
-    {"not-greater", {1.001f, 1.0f, 0.01f}, false},
-    {"equal", {1.0f, 1.0f, 0.01f}, false},
-    {"negative-greater", {-1.0f, -1.1f, 0.01f}, true},
+    {"clearly-greater", {1.1f, 1.0f, 0.01f}, {true}},
+    {"not-greater", {1.001f, 1.0f, 0.01f}, {false}},
+    {"equal", {1.0f, 1.0f, 0.01f}, {false}},
+    {"negative-greater", {-1.0f, -1.1f, 0.01f}, {true}},
   };
 
   for (const auto &tc : tests)
@@ -342,10 +342,10 @@ TEST(UtilTest, DefinitelyLessThan)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"clearly-less", {0.9f, 1.0f, 0.01f}, true},
-    {"not-less", {1.001f, 1.0f, 0.01f}, false},
-    {"equal", {1.0f, 1.0f, 0.01f}, false},
-    {"negative-less", {-1.1f, -1.0f, 0.01f}, true},
+    {"clearly-less", {0.9f, 1.0f, 0.01f}, {true}},
+    {"not-less", {1.001f, 1.0f, 0.01f}, {false}},
+    {"equal", {1.0f, 1.0f, 0.01f}, {false}},
+    {"negative-less", {-1.1f, -1.0f, 0.01f}, {true}},
   };
 
   for (const auto &tc : tests)
