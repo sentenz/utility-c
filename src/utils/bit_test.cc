@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#include "utility-c/utils/bit.h"
-
 #include <gtest/gtest.h>
 
-#include <vector>
+#include <climits>
 #include <string>
+#include <vector>
+
+#include "utility-c/utils/bit.h"
 
 TEST(BitTest, Check)
 {
@@ -37,6 +38,8 @@ TEST(BitTest, Check)
     {"bit 0 in 0", {0, 0}, {false}},
     {"bit 0 in -1", {-1, 0}, {true}},
     {"bit 31 in -1", {-1, 31}, {true}},
+    {"sign bit in INT_MIN", {INT_MIN, sizeof(int) * CHAR_BIT - 1}, {true}},
+    {"low bit in INT_MIN", {INT_MIN, 0}, {false}},
     {"bit 0 in 4", {4, 0}, {false}},
     {"bit 2 in 4", {4, 2}, {true}},
     {"bit 0 in 8", {8, 0}, {false}},
@@ -47,8 +50,11 @@ TEST(BitTest, Check)
   {
     SCOPED_TRACE(tc.label);
 
+    // Arrange
+    const int input = tc.in.x;
+
     // Act
-    auto got = bit_check(tc.in.x, tc.in.n);
+    auto got = bit_check(input, tc.in.n);
 
     // Assert
     EXPECT_EQ(got, tc.want.expected);

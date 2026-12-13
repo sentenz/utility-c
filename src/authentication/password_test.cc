@@ -1,5 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
+
 #include <gtest/gtest.h>
 
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <vector>
@@ -12,10 +15,12 @@ TEST(PasswordTest, Hash)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *password;
     } in;
+
     struct Want
     {
       bool should_hash;
@@ -25,7 +30,7 @@ TEST(PasswordTest, Hash)
   // Table-Driven Testing
   const std::vector<Tests> tests = {
     {"valid-password", {"secret"}, {true}},
-    {"null-password", {NULL}, {false}},
+    {"null-password", {nullptr}, {false}},
   };
 
   for (const auto &tc : tests)
@@ -41,8 +46,11 @@ TEST(PasswordTest, Hash)
     // Assert
     if (tc.want.should_hash)
     {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_NE(got.get()[0], '\0');
+      EXPECT_NE(got.get(), nullptr);
+      if (got != nullptr)
+      {
+        EXPECT_NE(got.get()[0], '\0');
+      }
     }
     else
     {
@@ -57,25 +65,25 @@ TEST(PasswordTest, Verify)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *password;
       const char *verify_password;
     } in;
+
     struct Want
     {
       bool expect_ok;
     } want;
   };
 
-  std::unique_ptr<char, decltype(&free)> hash(password_hash("secret"), free);
-  ASSERT_NE(hash.get(), nullptr);
-
   // Table-Driven Testing
   const std::vector<Tests> tests = {
     {"correct-password", {"secret", "secret"}, {true}},
     {"wrong-password", {"secret", "wrong"}, {false}},
-    {"null-password", {NULL, "secret"}, {false}},
+    {"null-password", {"secret", nullptr}, {false}},
+    {"empty-password-mismatch", {"secret", ""}, {false}},
   };
 
   for (const auto &tc : tests)
@@ -83,10 +91,15 @@ TEST(PasswordTest, Verify)
     SCOPED_TRACE(tc.label);
 
     // Arrange
-    const char *verify = (tc.in.password == NULL) ? NULL : tc.in.verify_password;
+    std::unique_ptr<char, decltype(&free)> hash(password_hash(tc.in.password), free);
+    EXPECT_NE(hash.get(), nullptr);
+    if (hash == nullptr)
+    {
+      continue;
+    }
 
     // Act
-    int got = password_verify(verify, hash.get());
+    int got = password_verify(tc.in.verify_password, hash.get());
 
     // Assert
     if (tc.want.expect_ok)

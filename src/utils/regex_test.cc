@@ -1,5 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
+
 #include <gtest/gtest.h>
 
+#include <cstdlib>
 #include <memory>
 #include <string>
 #include <vector>
@@ -12,11 +15,13 @@ TEST(RegexTest, Match)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *pattern;
       const char *str;
     } in;
+
     struct Want
     {
       bool expected;
@@ -30,7 +35,8 @@ TEST(RegexTest, Match)
     {"digits-match", {"[0-9]+", "12345"}, true},
     {"digits-no-match", {"[0-9]+", "abc"}, false},
     {"word-boundary", {"foo", "bar foo baz"}, true},
-    {"empty-pattern", {"", ""}, true},
+    {"empty-pattern", {"", ""}, {true}},
+    {"invalid-pattern", {"[", "abc"}, {false}},
   };
 
   for (const auto &tc : tests)
@@ -54,11 +60,13 @@ TEST(RegexTest, Find)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *pattern;
       const char *str;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -70,8 +78,10 @@ TEST(RegexTest, Find)
     {"find-digits", {"[0-9]+", "abc123def"}, {"123"}},
     {"find-word", {"foo", "bar foo baz"}, {"foo"}},
     {"find-prefix", {"^abc", "abcdef"}, {"abc"}},
-    {"no-match", {"xyz", "abcdef"}, {NULL}},
-    {"empty-string", {"abc", ""}, {NULL}},
+    {"no-match", {"xyz", "abcdef"}, {nullptr}},
+    {"empty-string", {"abc", ""}, {nullptr}},
+    {"invalid-pattern", {"[", "abc"}, {nullptr}},
+    {"zero-length-match", {"^", "abc"}, {""}},
   };
 
   for (const auto &tc : tests)
@@ -85,15 +95,7 @@ TEST(RegexTest, Find)
     std::unique_ptr<char, decltype(&free)> got(regex_find(tc.in.pattern, tc.in.str), free);
 
     // Assert
-    if (tc.want.expected == NULL)
-    {
-      EXPECT_EQ(got.get(), nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_STREQ(got.get(), tc.want.expected);
-    }
+    EXPECT_STREQ(got.get(), tc.want.expected);
   }
 }
 
@@ -103,12 +105,14 @@ TEST(RegexTest, Between)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *str;
       const char *left;
       const char *right;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -118,9 +122,11 @@ TEST(RegexTest, Between)
   // Table-Driven Testing
   const std::vector<Tests> tests = {
     {"simple-between", {"start middle end", "start ", " end"}, {"middle"}},
-    {"no-left", {"middle end", "start ", " end"}, {NULL}},
-    {"no-right", {"start middle", "start ", " end"}, {NULL}},
+    {"no-left", {"middle end", "start ", " end"}, {nullptr}},
+    {"no-right", {"start middle", "start ", " end"}, {nullptr}},
     {"empty-between", {"start  end", "start ", " end"}, {""}},
+    {"invalid-left-pattern", {"abc", "[", "c"}, {nullptr}},
+    {"invalid-right-pattern", {"abc", "a", "["}, {nullptr}},
   };
 
   for (const auto &tc : tests)
@@ -134,14 +140,6 @@ TEST(RegexTest, Between)
     std::unique_ptr<char, decltype(&free)> got(regex_between(tc.in.str, tc.in.left, tc.in.right), free);
 
     // Assert
-    if (tc.want.expected == NULL)
-    {
-      EXPECT_EQ(got.get(), nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_STREQ(got.get(), tc.want.expected);
-    }
+    EXPECT_STREQ(got.get(), tc.want.expected);
   }
 }

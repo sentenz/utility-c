@@ -1,8 +1,11 @@
+// SPDX-License-Identifier: Apache-2.0
+
 #include <gtest/gtest.h>
 
-#include <vector>
-#include <string>
+#include <climits>
 #include <cmath>
+#include <string>
+#include <vector>
 
 #include "utility-c/utils/util.h"
 
@@ -12,10 +15,12 @@ TEST(UtilTest, IsFloat)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       double n;
     } in;
+
     struct Want
     {
       bool expected;
@@ -55,10 +60,12 @@ TEST(UtilTest, CountDigits)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       int n;
     } in;
+
     struct Want
     {
       int expected;
@@ -73,7 +80,7 @@ TEST(UtilTest, CountDigits)
     {"three-digits", {123}, 3},
     {"negative-two-digits", {-56}, 2},
     {"large-number", {123456789}, 9},
-    {"max-int", {2147483647}, 10},
+    {"max-int", {INT_MAX}, {static_cast<int>(std::to_string(INT_MAX).size())}},
   };
 
   for (const auto &tc : tests)
@@ -97,10 +104,12 @@ TEST(UtilTest, CountFloat)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       double n;
     } in;
+
     struct Want
     {
       int expected;
@@ -140,10 +149,12 @@ TEST(UtilTest, CountNumber)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       double n;
     } in;
+
     struct Want
     {
       int expected;
@@ -183,12 +194,14 @@ TEST(UtilTest, ApproximatelyEqual)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       float a;
       float b;
       float epsilon;
     } in;
+
     struct Want
     {
       bool expected;
@@ -226,12 +239,14 @@ TEST(UtilTest, EssentiallyEqual)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       float a;
       float b;
       float epsilon;
     } in;
+
     struct Want
     {
       bool expected;
@@ -268,12 +283,14 @@ TEST(UtilTest, DefinitelyGreaterThan)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       float a;
       float b;
       float epsilon;
     } in;
+
     struct Want
     {
       bool expected;
@@ -309,12 +326,14 @@ TEST(UtilTest, DefinitelyLessThan)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       float a;
       float b;
       float epsilon;
     } in;
+
     struct Want
     {
       bool expected;

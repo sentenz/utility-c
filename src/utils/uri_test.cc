@@ -1,5 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
+
 #include <gtest/gtest.h>
 
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -13,10 +16,12 @@ TEST(UriTest, Scheme)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *uri;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -28,9 +33,9 @@ TEST(UriTest, Scheme)
     {"http-scheme", {"http://example.com"}, {"http"}},
     {"https-scheme", {"https://example.com"}, {"https"}},
     {"ftp-scheme", {"ftp://example.com"}, {"ftp"}},
-    {"no-scheme", {"example.com"}, {NULL}},
-    {"empty-string", {""}, {NULL}},
-    {"invalid-scheme", {"://example.com"}, {NULL}},
+    {"no-scheme", {"example.com"}, {nullptr}},
+    {"empty-string", {""}, {nullptr}},
+    {"invalid-scheme", {"://example.com"}, {nullptr}},
     {"scheme-only", {"http://"}, {"http"}},
   };
 
@@ -45,15 +50,7 @@ TEST(UriTest, Scheme)
     std::unique_ptr<char, decltype(&free)> got(uri_scheme(tc.in.uri), free);
 
     // Assert
-    if (tc.want.expected == NULL)
-    {
-      EXPECT_EQ(got.get(), nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_STREQ(got.get(), tc.want.expected);
-    }
+    EXPECT_STREQ(got.get(), tc.want.expected);
   }
 }
 
@@ -63,10 +60,12 @@ TEST(UriTest, Host)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *uri;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -80,8 +79,8 @@ TEST(UriTest, Host)
     {"host-with-port", {"http://example.com:8080"}, {"example.com"}},
     {"host-with-user", {"http://user@example.com"}, {"example.com"}},
     {"no-host", {"http://"}, {""}},
-    {"empty-string", {""}, {NULL}},
-    {"invalid-uri", {"invalid"}, {NULL}},
+    {"empty-string", {""}, {nullptr}},
+    {"invalid-uri", {"invalid"}, {nullptr}},
   };
 
   for (const auto &tc : tests)
@@ -95,15 +94,7 @@ TEST(UriTest, Host)
     std::unique_ptr<char, decltype(&free)> got(uri_host(tc.in.uri), free);
 
     // Assert
-    if (tc.want.expected == NULL)
-    {
-      EXPECT_EQ(got.get(), nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_STREQ(got.get(), tc.want.expected);
-    }
+    EXPECT_STREQ(got.get(), tc.want.expected);
   }
 }
 
@@ -113,10 +104,12 @@ TEST(UriTest, Port)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *uri;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -125,13 +118,14 @@ TEST(UriTest, Port)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
-    {"default-http-port", {"http://example.com"}, {NULL}},
+    {"default-http-port", {"http://example.com"}, {nullptr}},
     {"explicit-port", {"http://example.com:8080"}, {"8080"}},
-    {"https-default", {"https://example.com"}, {NULL}},
-    {"ftp-default", {"ftp://example.com"}, {NULL}},
-    {"no-port", {"http://example.com"}, {NULL}},
-    {"empty-string", {""}, {NULL}},
-    {"invalid-uri", {"invalid"}, {NULL}},
+    {"https-default", {"https://example.com"}, {nullptr}},
+    {"ftp-default", {"ftp://example.com"}, {nullptr}},
+    {"maximum-port", {"http://example.com:65535"}, {"65535"}},
+    {"zero-port", {"http://example.com:0"}, {"0"}},
+    {"empty-string", {""}, {nullptr}},
+    {"invalid-uri", {"invalid"}, {nullptr}},
   };
 
   for (const auto &tc : tests)
@@ -145,15 +139,7 @@ TEST(UriTest, Port)
     std::unique_ptr<char, decltype(&free)> got(uri_port(tc.in.uri), free);
 
     // Assert
-    if (tc.want.expected == NULL)
-    {
-      EXPECT_EQ(got.get(), nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_STREQ(got.get(), tc.want.expected);
-    }
+    EXPECT_STREQ(got.get(), tc.want.expected);
   }
 }
 
@@ -163,10 +149,12 @@ TEST(UriTest, User)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *uri;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -177,9 +165,9 @@ TEST(UriTest, User)
   const std::vector<Tests> tests = {
     {"with-user", {"http://user@example.com"}, {"user"}},
     {"user-password", {"http://user:pass@example.com"}, {"user:pass"}},
-    {"no-user", {"http://example.com"}, {NULL}},
-    {"empty-string", {""}, {NULL}},
-    {"invalid-uri", {"invalid"}, {NULL}},
+    {"no-user", {"http://example.com"}, {nullptr}},
+    {"empty-string", {""}, {nullptr}},
+    {"invalid-uri", {"invalid"}, {nullptr}},
   };
 
   for (const auto &tc : tests)
@@ -193,15 +181,7 @@ TEST(UriTest, User)
     std::unique_ptr<char, decltype(&free)> got(uri_user(tc.in.uri), free);
 
     // Assert
-    if (tc.want.expected == NULL)
-    {
-      EXPECT_EQ(got.get(), nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_STREQ(got.get(), tc.want.expected);
-    }
+    EXPECT_STREQ(got.get(), tc.want.expected);
   }
 }
 
@@ -211,10 +191,12 @@ TEST(UriTest, Query)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *uri;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -225,10 +207,11 @@ TEST(UriTest, Query)
   const std::vector<Tests> tests = {
     {"with-query", {"http://example.com?key=value"}, {"key=value"}},
     {"multiple-params", {"http://example.com?key1=value1&key2=value2"}, {"key1=value1&key2=value2"}},
-    {"no-query", {"http://example.com"}, {NULL}},
+    {"encoded-query", {"http://example.com?q=a%20b"}, {"q=a%20b"}},
+    {"no-query", {"http://example.com"}, {nullptr}},
     {"empty-query", {"http://example.com?"}, {""}},
-    {"empty-string", {""}, {NULL}},
-    {"invalid-uri", {"invalid"}, {NULL}},
+    {"empty-string", {""}, {nullptr}},
+    {"invalid-uri", {"invalid"}, {nullptr}},
   };
 
   for (const auto &tc : tests)
@@ -242,15 +225,7 @@ TEST(UriTest, Query)
     std::unique_ptr<char, decltype(&free)> got(uri_query(tc.in.uri), free);
 
     // Assert
-    if (tc.want.expected == NULL)
-    {
-      EXPECT_EQ(got.get(), nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_STREQ(got.get(), tc.want.expected);
-    }
+    EXPECT_STREQ(got.get(), tc.want.expected);
   }
 }
 
@@ -260,10 +235,12 @@ TEST(UriTest, Fragment)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *uri;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -273,10 +250,10 @@ TEST(UriTest, Fragment)
   // Table-Driven Testing
   const std::vector<Tests> tests = {
     {"with-fragment", {"http://example.com#section"}, {"section"}},
-    {"no-fragment", {"http://example.com"}, {NULL}},
+    {"no-fragment", {"http://example.com"}, {nullptr}},
     {"empty-fragment", {"http://example.com#"}, {""}},
-    {"empty-string", {""}, {NULL}},
-    {"invalid-uri", {"invalid"}, {NULL}},
+    {"empty-string", {""}, {nullptr}},
+    {"invalid-uri", {"invalid"}, {nullptr}},
   };
 
   for (const auto &tc : tests)
@@ -290,15 +267,7 @@ TEST(UriTest, Fragment)
     std::unique_ptr<char, decltype(&free)> got(uri_fragment(tc.in.uri), free);
 
     // Assert
-    if (tc.want.expected == NULL)
-    {
-      EXPECT_EQ(got.get(), nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_STREQ(got.get(), tc.want.expected);
-    }
+    EXPECT_STREQ(got.get(), tc.want.expected);
   }
 }
 
@@ -308,10 +277,12 @@ TEST(UriTest, Path)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *uri;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -323,8 +294,8 @@ TEST(UriTest, Path)
     {"with-path", {"http://example.com/path"}, {"path"}},
     {"nested-path", {"http://example.com/path/to/resource"}, {"path/to/resource"}},
     {"root-path", {"http://example.com/"}, {"X"}},
-    {"no-path", {"http://example.com"}, {NULL}},
-    {"empty-string", {""}, {NULL}},
+    {"no-path", {"http://example.com"}, {nullptr}},
+    {"empty-string", {""}, {nullptr}},
     {"invalid-uri", {"invalid"}, {"invalid"}},
   };
 
@@ -339,14 +310,6 @@ TEST(UriTest, Path)
     std::unique_ptr<char, decltype(&free)> got(uri_path(tc.in.uri), free);
 
     // Assert
-    if (tc.want.expected == NULL)
-    {
-      EXPECT_EQ(got.get(), nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_STREQ(got.get(), tc.want.expected);
-    }
+    EXPECT_STREQ(got.get(), tc.want.expected);
   }
 }

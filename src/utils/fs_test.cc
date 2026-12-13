@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 #include <gtest/gtest.h>
 
 #include <dirent.h>
@@ -172,7 +174,7 @@ protected:
   {
     if (!root_.empty())
     {
-      removeDirectoryRecursive(root_);
+      EXPECT_TRUE(removeDirectoryRecursive(root_));
     }
   }
 
@@ -200,12 +202,14 @@ TEST_F(FsTest, CreateDirectory)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       std::string path;
       bool useNull;
       mode_t mode;
     } in;
+
     struct Want
     {
       bool expected;
@@ -226,6 +230,7 @@ TEST_F(FsTest, CreateDirectory)
   {
     SCOPED_TRACE(tc.label);
 
+    // Arrange
     const char *path = tc.in.useNull ? nullptr : tc.in.path.c_str();
 
     // Act
@@ -251,11 +256,13 @@ TEST_F(FsTest, RemoveDirectory)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       std::string path;
       bool useNull;
     } in;
+
     struct Want
     {
       bool expected;
@@ -273,6 +280,7 @@ TEST_F(FsTest, RemoveDirectory)
   {
     SCOPED_TRACE(tc.label);
 
+    // Arrange
     const char *path = tc.in.useNull ? nullptr : tc.in.path.c_str();
 
     // Act
@@ -296,6 +304,7 @@ TEST_F(FsTest, ExistFile)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       std::string path;
@@ -303,6 +312,7 @@ TEST_F(FsTest, ExistFile)
       bool useNullPath;
       bool useNullFile;
     } in;
+
     struct Want
     {
       bool expected;
@@ -321,6 +331,8 @@ TEST_F(FsTest, ExistFile)
   for (const auto &tc : tests)
   {
     SCOPED_TRACE(tc.label);
+
+    // Arrange
     CwdGuard guard;
 
     const char *path = tc.in.useNullPath ? nullptr : tc.in.path.c_str();
@@ -345,6 +357,7 @@ TEST_F(FsTest, OpenCloseFile)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       std::string path;
@@ -354,6 +367,7 @@ TEST_F(FsTest, OpenCloseFile)
       bool useNullFile;
       bool useNullMode;
     } in;
+
     struct Want
     {
       bool expectNull;
@@ -372,6 +386,8 @@ TEST_F(FsTest, OpenCloseFile)
   for (const auto &tc : tests)
   {
     SCOPED_TRACE(tc.label);
+
+    // Arrange
     CwdGuard guard;
 
     const char *path = tc.in.useNullPath ? nullptr : tc.in.path.c_str();
@@ -382,13 +398,9 @@ TEST_F(FsTest, OpenCloseFile)
     FILE *got = fs_openFile(path, file, mode);
 
     // Assert
-    if (tc.want.expectNull)
+    EXPECT_EQ(got == nullptr, tc.want.expectNull);
+    if (got != nullptr)
     {
-      EXPECT_EQ(got, nullptr);
-    }
-    else
-    {
-      EXPECT_NE(got, nullptr);
       fs_closeFile(got);
     }
   }
@@ -406,6 +418,7 @@ TEST_F(FsTest, CreateFile)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       std::string path;
@@ -413,6 +426,7 @@ TEST_F(FsTest, CreateFile)
       bool useNullPath;
       bool useNullFile;
     } in;
+
     struct Want
     {
       bool expected;
@@ -431,6 +445,8 @@ TEST_F(FsTest, CreateFile)
   for (const auto &tc : tests)
   {
     SCOPED_TRACE(tc.label);
+
+    // Arrange
     CwdGuard guard;
 
     const char *path = tc.in.useNullPath ? nullptr : tc.in.path.c_str();
@@ -457,6 +473,7 @@ TEST_F(FsTest, RemoveFile)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       std::string path;
@@ -464,6 +481,7 @@ TEST_F(FsTest, RemoveFile)
       bool useNullPath;
       bool useNullFile;
     } in;
+
     struct Want
     {
       bool expected;
@@ -482,6 +500,8 @@ TEST_F(FsTest, RemoveFile)
   for (const auto &tc : tests)
   {
     SCOPED_TRACE(tc.label);
+
+    // Arrange
     CwdGuard guard;
 
     const char *path = tc.in.useNullPath ? nullptr : tc.in.path.c_str();
@@ -509,6 +529,7 @@ TEST_F(FsTest, ReadFile)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       std::string path;
@@ -516,6 +537,7 @@ TEST_F(FsTest, ReadFile)
       bool useNullPath;
       bool useNullFile;
     } in;
+
     struct Want
     {
       const char *expected;
@@ -535,6 +557,8 @@ TEST_F(FsTest, ReadFile)
   for (const auto &tc : tests)
   {
     SCOPED_TRACE(tc.label);
+
+    // Arrange
     CwdGuard guard;
 
     const char *path = tc.in.useNullPath ? nullptr : tc.in.path.c_str();
@@ -544,15 +568,7 @@ TEST_F(FsTest, ReadFile)
     std::unique_ptr<char, decltype(&free)> got(fs_readFile(path, file), free);
 
     // Assert
-    if (tc.want.expected == nullptr)
-    {
-      EXPECT_EQ(got.get(), nullptr);
-    }
-    else
-    {
-      ASSERT_NE(got.get(), nullptr);
-      EXPECT_STREQ(got.get(), tc.want.expected);
-    }
+    EXPECT_STREQ(got.get(), tc.want.expected);
   }
 
 }
@@ -566,6 +582,7 @@ TEST_F(FsTest, WriteFile)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       std::string path;
@@ -575,6 +592,7 @@ TEST_F(FsTest, WriteFile)
       bool useNullFile;
       bool useNullContent;
     } in;
+
     struct Want
     {
       bool expected;
@@ -588,12 +606,14 @@ TEST_F(FsTest, WriteFile)
     {"null-content", {root(), filename, "", false, false, true}, {false}},
     {"missing-path", {missingPath, filename, "data", false, false, false}, {false}},
     {"write-content", {root(), filename, "hello", false, false, false}, {true}},
-    {"write-empty", {root(), filename, "", false, false, false}, {true}},
+    {"write-empty", {root(), "empty.txt", "", false, false, false}, {true}},
   };
 
   for (const auto &tc : tests)
   {
     SCOPED_TRACE(tc.label);
+
+    // Arrange
     CwdGuard guard;
 
     const char *path = tc.in.useNullPath ? nullptr : tc.in.path.c_str();
@@ -605,9 +625,13 @@ TEST_F(FsTest, WriteFile)
 
     // Assert
     EXPECT_EQ(got, tc.want.expected);
+    if (tc.want.expected)
+    {
+      const auto written = joinPath(tc.in.path, tc.in.file);
+      EXPECT_EQ(access(written.c_str(), F_OK), 0);
+      EXPECT_EQ(readFileRaw(written), tc.in.content);
+    }
   }
-
-  EXPECT_EQ(readFileRaw(joinPath(root(), filename)), "");
 }
 
 TEST_F(FsTest, UpdateFile)
@@ -620,6 +644,7 @@ TEST_F(FsTest, UpdateFile)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       std::string path;
@@ -629,6 +654,7 @@ TEST_F(FsTest, UpdateFile)
       bool useNullFile;
       bool useNullContent;
     } in;
+
     struct Want
     {
       bool expected;
@@ -647,6 +673,8 @@ TEST_F(FsTest, UpdateFile)
   for (const auto &tc : tests)
   {
     SCOPED_TRACE(tc.label);
+
+    // Arrange
     CwdGuard guard;
 
     const char *path = tc.in.useNullPath ? nullptr : tc.in.path.c_str();

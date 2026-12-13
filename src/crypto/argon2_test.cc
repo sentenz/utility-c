@@ -1,5 +1,8 @@
+// SPDX-License-Identifier: Apache-2.0
+
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -12,10 +15,12 @@ TEST(Argon2Test, GenerateSalt)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       bool use_null;
     } in;
+
     struct Want
     {
       int expected;
@@ -62,10 +67,12 @@ TEST(Argon2Test, HashAndVerify)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *password;
     } in;
+
     struct Want
     {
       int expected_hash;
@@ -76,7 +83,7 @@ TEST(Argon2Test, HashAndVerify)
   // Table-Driven Testing
   const std::vector<Tests> tests = {
     {"valid-password", {"test-password"}, {0, 0}},
-    {"null-password", {NULL}, {-1, -1}},
+    {"null-password", {nullptr}, {-1, -1}},
   };
 
   for (const auto &tc : tests)
@@ -86,10 +93,8 @@ TEST(Argon2Test, HashAndVerify)
     // Arrange
     unsigned char salt[ARGON2_SALT_SIZE] = {0};
     unsigned char encoded[ARGON2_ENCODED_SIZE] = {0};
-    if (tc.in.password != NULL)
-    {
-      ASSERT_EQ(argon2_generateSalt(salt), 0);
-    }
+    // Fixed salt isolates the hash/verify behavior from random generation.
+    std::fill_n(salt, ARGON2_SALT_SIZE, 0x42);
 
     // Act
     int got_hash = argon2_hashPassword(tc.in.password, salt, encoded);
@@ -107,10 +112,12 @@ TEST(Argon2Test, ExtractSalt)
   struct Tests
   {
     std::string label;
+
     struct In
     {
       const char *password;
     } in;
+
     struct Want
     {
       int expected;
@@ -120,6 +127,7 @@ TEST(Argon2Test, ExtractSalt)
 
   // Table-Driven Testing
   const std::vector<Tests> tests = {
+    // Characterization: current API returns -1 even after copying bytes.
     {"extract-salt", {"secret"}, {-1, true}},
   };
 
@@ -130,8 +138,13 @@ TEST(Argon2Test, ExtractSalt)
     // Arrange
     unsigned char salt[ARGON2_SALT_SIZE] = {0};
     unsigned char encoded[ARGON2_ENCODED_SIZE] = {0};
-    ASSERT_EQ(argon2_generateSalt(salt), 0);
-    ASSERT_EQ(argon2_hashPassword(tc.in.password, salt, encoded), 0);
+    std::fill_n(salt, ARGON2_SALT_SIZE, 0x42);
+    const int hash_result = argon2_hashPassword(tc.in.password, salt, encoded);
+    EXPECT_EQ(hash_result, 0);
+    if (hash_result != 0)
+    {
+      continue;
+    }
 
     unsigned char extracted[ARGON2_SALT_SIZE] = {0};
 
