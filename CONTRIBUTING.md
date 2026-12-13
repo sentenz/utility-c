@@ -1,6 +1,6 @@
 # Contributing
 
-Contribution guidelines and project management tools.
+Contribution guidelines and project management tools. See the [CI/CD guide](.github/CI-CD.md) for build reports, repository settings and release recovery.
 
 - [1. AI Agents](#1-ai-agents)
 - [2. Skills Manager](#2-skills-manager)
