@@ -137,7 +137,7 @@
       "groupName": "vcpkg baseline",
       "groupSlug": "vcpkg-baseline",
       "semanticCommits": "enabled",
-      "semanticCommitType": "fix",
+      "semanticCommitType": "chore",
       "semanticCommitScope": "deps",
       "automerge": false
     },
