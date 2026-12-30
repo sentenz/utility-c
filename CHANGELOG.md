@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.2.9](https://github.com/sentenz/utility-c/compare/1.2.8...1.2.9) (2026-12-30)
+
+### Bug Fixes
+
+* allocate complete float formatting buffer ([8b4fc23](https://github.com/sentenz/utility-c/commit/8b4fc23abede21ff951a04fdd4a5cb1418880a68))
+
 ## [1.2.8](https://github.com/sentenz/utility-c/compare/1.2.7...1.2.8) (2026-12-13)
 
 ### Bug Fixes
