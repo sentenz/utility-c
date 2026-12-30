@@ -67,17 +67,19 @@ double char_toFloat(const char *str) {
 }
 
 char *char_fromFloat(const double n) {
-  char buf[32];
-  int len = snprintf(buf, sizeof(buf), "%f", n);
+  int len = snprintf(NULL, 0, "%f", n);
   if (len < 0) {
     return NULL;
   }
 
-  char *content = (char *)malloc(len + 1);
+  char *content = (char *)malloc((size_t)len + 1);
   if (content == NULL) {
     return NULL;
   }
-  strcpy(content, buf);
+  if (snprintf(content, (size_t)len + 1, "%f", n) != len) {
+    free(content);
+    return NULL;
+  }
 
   return content;
 }
